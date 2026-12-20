@@ -142,30 +142,6 @@ public class GameEngineView : View
     {
         foreach (var d in _dogs) RespawnSingle(d, false);
         foreach (var c in _world.Crates) { c.X = c.StartX; c.Y = c.StartY; c.Vx = 0; c.Vy = 0; }
-        foreach (var sg in _world.SkyGates)
-        {
-            bool unlocked = _dimKeys.TryGetValue(sg.KeyId, out bool u) && u;
-            float gateBottom = 580f - sg.OpenOffset;
-            _fill.Color = unlocked ? Color.Argb(65, 6, 214, 160) : Color.Argb(60, sg.GateColor.R, sg.GateColor.G, sg.GateColor.B);
-            canvas.DrawRect(sg.X - 10, -2400, sg.X + sg.W + 10, 580f, _fill);
-            _fill.Color = Color.ParseColor("#1E1B4B");
-            canvas.DrawRect(sg.X, -2400, sg.X + sg.W, gateBottom, _fill);
-            _stroke.Color = unlocked ? Color.ParseColor("#06D6A0") : sg.GateColor;
-            canvas.DrawRect(sg.X, -2400, sg.X + sg.W, gateBottom, _stroke);
-            _fill.Color = unlocked ? Color.ParseColor("#06D6A0") : sg.GateColor;
-            canvas.DrawRect(sg.X + 8, -2400, sg.X + 14, gateBottom, _fill);
-            canvas.DrawRect(sg.X + sg.W - 14, -2400, sg.X + sg.W - 8, gateBottom, _fill);
-            for (float ry = gateBottom - 50f; ry > -1400f; ry -= 95f)
-                canvas.DrawRect(sg.X + 18, ry, sg.X + sg.W - 18, ry + 7, _fill);
-            _fill.Color = unlocked ? Color.ParseColor("#06D6A0") : Color.ParseColor("#334155");
-            canvas.DrawCircle(sg.X + sg.W * 0.5f, gateBottom - 140f, 16f, _fill);
-            _fill.Color = Color.Argb(225, 15, 23, 42);
-            canvas.DrawRoundRect(sg.X - 76, gateBottom - 220, sg.X + sg.W + 76, gateBottom - 178, 10, 10, _fill);
-            _text.Color = unlocked ? Color.ParseColor("#06D6A0") : Color.ParseColor("#FFD166"); _text.TextSize = 11f;
-            canvas.DrawText(unlocked ? $"{sg.Title} UNLOCKED!" : $"{sg.Title} — LOCKED", sg.X + sg.W * 0.5f, gateBottom - 202, _text);
-            _text.Color = Color.White; _text.TextSize = 9.5f;
-            canvas.DrawText(unlocked ? "PROCEED FORWARD →" : $"COLLECT {sg.KeyId.ToUpper()} DIMENSION KEY", sg.X + sg.W * 0.5f, gateBottom - 187, _text);
-        }
 
         if (_world.RisingLava != null) { _world.RisingLava.Active = false; _world.RisingLava.GraceTimer = 0; _world.RisingLava.Y = _world.RisingLava.BaseY; }
         SnapCamera();
@@ -264,7 +240,7 @@ public class GameEngineView : View
             _accum -= FixedDt;
         }
         Invalidate();
-        PostOnAnimation(Tick);
+        PostOnAnimation(new Java.Lang.Runnable(Tick));
     }
 
     private static float MoveToward(float cur, float tgt, float maxD) => MathF.Abs(tgt - cur) <= maxD ? tgt : cur + MathF.Sign(tgt - cur) * maxD;
@@ -303,8 +279,8 @@ public class GameEngineView : View
         foreach (var dr in _world.Doors)
         {
             bool open = _world.Buttons.Any(b => b.DoorId == dr.Id && b.Pressed);
-            float ty = open ? dr.OpenY : dr.ClosedY;
-            dr.Y += MathF.Sign(ty - dr.Y) * MathF.Min(MathF.Abs(ty - dr.Y), 195f * FixedDt);
+            float doorTargetY = open ? dr.OpenY : dr.ClosedY;
+            dr.Y += MathF.Sign(doorTargetY - dr.Y) * MathF.Min(MathF.Abs(doorTargetY - dr.Y), 195f * FixedDt);
         }
 
         var solids = new List<Box>(_world.Solids.Count + _world.Doors.Count + _world.Crumbles.Count + _world.Toggles.Count + 1);
@@ -749,6 +725,31 @@ public class GameEngineView : View
             }
         }
         foreach (var dr in _world.Doors) { _fill.Color = dr.FillColor; canvas.DrawRoundRect(dr.X, dr.Y, dr.X + dr.W, dr.Y + dr.H, 6, 6, _fill); }
+        foreach (var sg in _world.SkyGates)
+        {
+            bool unlocked = _dimKeys.TryGetValue(sg.KeyId, out bool u) && u;
+            float gateBottom = 580f - sg.OpenOffset;
+            _fill.Color = unlocked ? Color.Argb(65, 6, 214, 160) : Color.Argb(60, sg.GateColor.R, sg.GateColor.G, sg.GateColor.B);
+            canvas.DrawRect(sg.X - 10, -2400, sg.X + sg.W + 10, 580f, _fill);
+            _fill.Color = Color.ParseColor("#1E1B4B");
+            canvas.DrawRect(sg.X, -2400, sg.X + sg.W, gateBottom, _fill);
+            _stroke.Color = unlocked ? Color.ParseColor("#06D6A0") : sg.GateColor;
+            canvas.DrawRect(sg.X, -2400, sg.X + sg.W, gateBottom, _stroke);
+            _fill.Color = unlocked ? Color.ParseColor("#06D6A0") : sg.GateColor;
+            canvas.DrawRect(sg.X + 8, -2400, sg.X + 14, gateBottom, _fill);
+            canvas.DrawRect(sg.X + sg.W - 14, -2400, sg.X + sg.W - 8, gateBottom, _fill);
+            for (float ry = gateBottom - 50f; ry > -1400f; ry -= 95f)
+                canvas.DrawRect(sg.X + 18, ry, sg.X + sg.W - 18, ry + 7, _fill);
+            _fill.Color = unlocked ? Color.ParseColor("#06D6A0") : Color.ParseColor("#334155");
+            canvas.DrawCircle(sg.X + sg.W * 0.5f, gateBottom - 140f, 16f, _fill);
+            _fill.Color = Color.Argb(225, 15, 23, 42);
+            canvas.DrawRoundRect(sg.X - 76, gateBottom - 220, sg.X + sg.W + 76, gateBottom - 178, 10, 10, _fill);
+            _text.Color = unlocked ? Color.ParseColor("#06D6A0") : Color.ParseColor("#FFD166"); _text.TextSize = 11f;
+            canvas.DrawText(unlocked ? $"{sg.Title} UNLOCKED!" : $"{sg.Title} — LOCKED", sg.X + sg.W * 0.5f, gateBottom - 202, _text);
+            _text.Color = Color.White; _text.TextSize = 9.5f;
+            canvas.DrawText(unlocked ? "PROCEED FORWARD →" : $"COLLECT {sg.KeyId.ToUpper()} DIMENSION KEY", sg.X + sg.W * 0.5f, gateBottom - 187, _text);
+        }
+
         foreach (var c in _world.Crates) { _fill.Color = c.Heavy ? Color.ParseColor("#475569") : Color.ParseColor("#BC6C25"); canvas.DrawRoundRect(c.X, c.Y, c.X + c.W, c.Y + c.H, 6, 6, _fill); }
 
         foreach (var sb in _world.SignBoards)
