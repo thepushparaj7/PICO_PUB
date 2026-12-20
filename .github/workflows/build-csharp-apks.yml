@@ -1,0 +1,43 @@
+name: Build Pup Park C# Host & Controller APKs
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-csharp-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET Android Workload
+        run: dotnet workload install android
+
+      - name: Match TargetFramework to Runner .NET Version
+        run: |
+          MAJOR=$(dotnet --version | cut -d. -f1)
+          TFM="net${MAJOR}.0-android"
+          echo "TFM=$TFM" >> $GITHUB_ENV
+          sed -i "s/net8.0-android/$TFM/g" PupParkHost/PupParkHost.csproj PupParkController/PupParkController.csproj
+
+      - name: Build PupParkHost (C# TV / Phone APK)
+        working-directory: PupParkHost
+        run: dotnet publish -f ${{ env.TFM }} -c Release -p:AndroidPackageFormat=apk -p:CheckEolWorkloads=false
+
+      - name: Build PupParkController (C# Phone Gamepad APK)
+        working-directory: PupParkController
+        run: dotnet publish -f ${{ env.TFM }} -c Release -p:AndroidPackageFormat=apk -p:CheckEolWorkloads=false
+
+      - name: Upload PupPark-Host-TV-CSharp-APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PupPark-Host-TV-CSharp-APK
+          path: PupParkHost/bin/Release/*/publish/*-Signed.apk
+
+      - name: Upload PupPark-Controller-Phone-CSharp-APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PupPark-Controller-Phone-CSharp-APK
+          path: PupParkController/bin/Release/*/publish/*-Signed.apk
